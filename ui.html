@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Table Builder</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{
+  --a:#005faf;--ad:#004080;--adp:#002d5a;
+  --al:#e6f0f9;--am:#b3d1ec;--as:#cce0f3;
+  --w:#fff;--g50:#f8fafc;--g100:#f0f4f8;--g200:#dde4ed;
+  --g300:#c2cdd8;--g400:#8fa0b0;--g600:#4a5e70;--g800:#1e2e3d;
+  --danger:#c0392b;--dl:#fdf0ee;--ok:#1a6e3c;--okl:#e8f5e9;
+  /* column accent palette */
+  --h0:#4285f4;--h0l:#e8f0fe;
+  --h1:#ea4335;--h1l:#fce8e6;
+  --h2:#34a853;--h2l:#e6f4ea;
+  --h3:#f9ab00;--h3l:#fff3e0;
+  --h4:#9334ea;--h4l:#f3e8fd;
+  --h5:#00acc1;--h5l:#e8f5fb;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans','Segoe UI',sans-serif;font-size:12px;color:var(--g800);
+  background:var(--w);height:100vh;display:flex;flex-direction:column;overflow:hidden;min-width:480px;}
+
+/* ── Shell ── */
+.hdr{background:var(--a);padding:9px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.hicon{width:26px;height:26px;background:rgba(255,255,255,.15);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;}
+.htitle{color:#fff;font-weight:700;font-size:13px;}
+.hsub{color:rgba(255,255,255,.55);font-size:10px;margin-top:1px;}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:6px;}
+.hsize{color:rgba(255,255,255,.35);font-size:10px;font-family:monospace;}
+
+.sbar{display:flex;align-items:center;gap:6px;padding:4px 14px;
+  background:var(--g50);border-bottom:1px solid var(--g200);font-size:10px;color:var(--g400);flex-shrink:0;}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot.ok{background:#2ecc71;}.dot.warn{background:#f39c12;}.dot.err{background:var(--danger);}
+
+.tabs{display:flex;border-bottom:1px solid var(--g200);flex-shrink:0;}
+.tab{flex:1;padding:8px 4px 7px;border:none;background:none;cursor:pointer;
+  font-family:inherit;font-size:10px;font-weight:500;color:var(--g400);
+  border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:2px;}
+.tab .ti{font-size:12px;}
+.tab.active{color:var(--a);font-weight:700;border-bottom-color:var(--a);}
+
+.panels{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;}
+.panel{display:none;flex-direction:column;}
+.panel.active{display:flex;flex-direction:column;}
+.panel-scroll{padding:12px 12px 76px;}
+
+.fb{position:sticky;bottom:0;left:0;right:0;padding:9px 12px;
+  background:var(--w);border-top:1px solid var(--g200);display:none;gap:7px;align-items:center;z-index:10;}
+.fb.active{display:flex;}
+
+/* ── Resize handle ── */
+.rh{position:fixed;bottom:0;right:0;width:15px;height:15px;cursor:se-resize;
+  display:flex;align-items:flex-end;justify-content:flex-end;padding:3px;z-index:999;}
+.rh svg{opacity:.2;transition:opacity .15s;}.rh:hover svg{opacity:.55;}
+
+/* ── Shared atoms ── */
+.sec{margin-bottom:14px;}
+.lbl{font-size:9px;font-weight:700;color:var(--g400);text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.pill{background:var(--al);color:var(--a);border-radius:20px;padding:1px 6px;font-size:9px;font-weight:700;}
+.divider{height:1px;background:var(--g100);margin:10px 0;}
+.info{background:var(--al);border:1px solid var(--am);border-radius:6px;
+  padding:7px 10px;font-size:11px;color:var(--ad);line-height:1.5;margin-bottom:10px;}
+
+input[type=text],input[type=number],select{width:100%;border:1px solid var(--g200);
+  border-radius:5px;padding:5px 8px;font-size:11px;font-family:inherit;color:var(--g800);
+  background:var(--w);outline:none;transition:border-color .15s;}
+input:focus,select:focus{border-color:var(--a);}
+input[type=range]{accent-color:var(--a);width:100%;}
+input[type=checkbox]{accent-color:var(--a);}
+
+.bp{background:var(--a);color:#fff;border:none;border-radius:6px;
+  padding:7px 13px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .15s;}
+.bp:hover{background:var(--ad);}
+.bp:disabled{background:var(--g300);cursor:default;}
+.bs{background:var(--al);color:var(--a);border:1px solid var(--am);border-radius:6px;
+  padding:5px 10px;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;}
+.bs:hover{background:var(--as);}
+.bg{background:none;border:1px solid var(--g200);border-radius:5px;
+  padding:4px 8px;font-size:10px;font-weight:600;color:var(--g600);
+  font-family:inherit;cursor:pointer;transition:all .15s;}
+.bg:hover{background:var(--g50);}
+.bd{background:var(--dl);color:var(--danger);border:1px solid #f5c6c2;
+  border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;}
+
+.tog{width:30px;height:17px;border-radius:9px;background:var(--g300);
+  position:relative;cursor:pointer;border:none;transition:background .2s;flex-shrink:0;}
+.tog.on{background:var(--a);}
+.tog::after{content:'';width:11px;height:11px;border-radius:50%;background:#fff;
+  position:absolute;top:3px;left:3px;transition:left .2s;}
+.tog.on::after{left:16px;}
+
+.bdg{border-radius:3px;padding:2px 5px;font-size:9px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;flex-shrink:0;white-space:nowrap;}
+.bdg-text    {background:var(--al);color:var(--a);}
+.bdg-number  {background:#e8f5e9;color:var(--ok);}
+.bdg-slot    {background:#fff3e0;color:#e65100;}
+.bdg-checkbox{background:#f3e5f5;color:#7b1fa2;}
+
+/* ═══════════════════════════════════════════
+   BUILDER — horizontal columns layout
+═══════════════════════════════════════════ */
+.builder-top{display:flex;align-items:center;gap:8px;padding:10px 12px 0;flex-shrink:0;}
+.builder-top .lbl{margin-bottom:0;}
+
+/* Dataset selector bar */
+.ds-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;
+  border-bottom:1px solid var(--g200);flex-shrink:0;background:var(--g50);}
+.ds-label{font-size:9px;font-weight:700;color:var(--g400);text-transform:uppercase;
+  letter-spacing:.07em;white-space:nowrap;}
+.ds-tabs{display:flex;gap:3px;flex:1;overflow-x:auto;min-width:0;}
+.ds-tab{padding:3px 10px;border-radius:20px;border:1px solid var(--g200);
+  background:var(--w);color:var(--g600);font-size:10px;font-weight:600;
+  cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .15s;flex-shrink:0;}
+.ds-tab.active{background:var(--a);color:#fff;border-color:var(--a);}
+.ds-tab:hover:not(.active){background:var(--g100);}
+.ds-add{width:22px;height:22px;border-radius:50%;border:1px dashed var(--g300);
+  background:none;cursor:pointer;color:var(--g400);font-size:14px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:inherit;transition:all .15s;}
+.ds-add:hover{border-color:var(--a);color:var(--a);background:var(--al);}
+
+/* Columns horizontal scroll area */
+.cols-scroll{overflow-x:auto;overflow-y:visible;display:flex;
+  align-items:flex-start;gap:8px;padding:10px 12px;}
+
+/* Add column card */
+.col-add{width:140px;min-width:140px;height:120px;border:2px dashed var(--g300);
+  border-radius:10px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;cursor:pointer;color:var(--g400);
+  font-size:10px;font-weight:600;transition:all .15s;flex-shrink:0;}
+.col-add:hover{border-color:var(--a);color:var(--a);background:var(--al);}
+.col-add-ico{font-size:22px;}
+
+/* Individual column card */
+.col-card{width:160px;min-width:160px;border-radius:10px;overflow:hidden;
+  border:1.5px solid var(--g200);flex-shrink:0;transition:all .15s;
+  display:flex;flex-direction:column;}
+.col-card.drag-over{border-color:var(--a);box-shadow:0 0 0 3px var(--al);}
+.col-card.dragging{opacity:.5;}
+
+/* Coloured top bar — drag handle */
+.col-top{padding:8px 9px 7px;cursor:grab;display:flex;flex-direction:column;gap:5px;}
+.col-top:active{cursor:grabbing;}
+.col-top.h0{background:var(--h0l);border-bottom:2px solid var(--h0);}
+.col-top.h1{background:var(--h1l);border-bottom:2px solid var(--h1);}
+.col-top.h2{background:var(--h2l);border-bottom:2px solid var(--h2);}
+.col-top.h3{background:var(--h3l);border-bottom:2px solid var(--h3);}
+.col-top.h4{background:var(--h4l);border-bottom:2px solid var(--h4);}
+.col-top.h5{background:var(--h5l);border-bottom:2px solid var(--h5);}
+
+.col-top-row{display:flex;align-items:center;gap:5px;}
+.col-handle{color:rgba(0,0,0,.2);font-size:11px;letter-spacing:-2px;flex-shrink:0;}
+.col-name{flex:1;font-size:11px;font-weight:700;color:var(--g800);
+  border:none;background:transparent;outline:none;padding:0;min-width:0;
+  font-family:inherit;}
+.col-name:focus{color:var(--a);}
+.col-del{background:none;border:none;cursor:pointer;color:rgba(0,0,0,.25);
+  font-size:13px;line-height:1;padding:1px 2px;transition:color .15s;flex-shrink:0;}
+.col-del:hover{color:var(--danger);}
+
+/* Column body — controls */
+.col-body{background:var(--w);padding:8px;display:flex;flex-direction:column;gap:6px;flex:1;}
+.cf{display:flex;flex-direction:column;gap:2px;}
+.cf-lbl{font-size:9px;font-weight:700;color:var(--g400);text-transform:uppercase;letter-spacing:.06em;}
+.csel{width:100%;border:1px solid var(--g200);border-radius:4px;
+  padding:4px 6px;font-size:10px;font-family:inherit;color:var(--g800);
+  background:var(--w);outline:none;cursor:pointer;transition:border-color .15s;}
+.csel:focus{border-color:var(--a);}
+
+/* Kind chips — compact, wrap */
+.kchips{display:flex;gap:3px;flex-wrap:wrap;}
+.kchip{padding:2px 7px;border-radius:20px;border:1px solid var(--g200);
+  background:var(--w);color:var(--g600);font-size:9px;font-weight:600;
+  cursor:pointer;transition:all .12s;font-family:inherit;}
+.kchip.on{background:var(--a);color:#fff;border-color:var(--a);}
+
+/* Sub-toggle pill */
+.subtog{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;
+  color:var(--g400);cursor:pointer;padding:2px 7px;border-radius:20px;
+  border:1px solid var(--g200);background:var(--w);font-family:inherit;
+  transition:all .15s;width:100%;justify-content:center;}
+.subtog.on{background:#fff3e0;color:#e65100;border-color:#ffcc80;}
+
+/* Footer badge */
+.footsel{width:100%;}
+
+/* Preview table — scrolls horizontally inside panel */
+.prev-area{padding:0 12px 10px;overflow-x:auto;}
+.prev-lbl{font-size:9px;font-weight:700;color:var(--g400);text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:6px;}
+.prev-wrap{border:1px solid var(--g200);border-radius:7px;overflow:hidden;}
+table.prev{border-collapse:collapse;font-size:11px;width:100%;min-width:max-content;}
+table.prev thead th{background:var(--a);color:#fff;padding:6px 10px;
+  font-weight:700;text-align:left;white-space:nowrap;}
+table.prev tbody td{padding:5px 10px;border-bottom:1px solid var(--g100);white-space:nowrap;}
+table.prev tbody tr:nth-child(even) td{background:var(--g50);}
+table.prev tfoot td{background:var(--adp);color:#fff;padding:5px 10px;font-weight:700;}
+
+/* Table name + footer row */
+.builder-footer{padding:8px 12px 0;display:flex;gap:8px;align-items:center;}
+.bf-togrow{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--g600);
+  font-weight:500;padding:5px 9px;background:var(--g50);border:1px solid var(--g200);
+  border-radius:6px;white-space:nowrap;}
+
+/* ── Types tab ── */
+.drop{border:2px dashed var(--g300);border-radius:7px;padding:18px 12px;
+  text-align:center;background:var(--g50);cursor:pointer;transition:all .15s;}
+.drop.over{border-color:var(--a);background:var(--al);}
+.dropico{font-size:22px;margin-bottom:5px;}
+.droptxt{font-size:11px;color:var(--g400);line-height:1.5;}
+.droptxt span{color:var(--am);}
+.trow{display:flex;align-items:center;gap:6px;padding:5px 8px;margin-bottom:3px;
+  background:var(--g50);border-radius:5px;border:1px solid var(--g200);}
+.tname{flex:1;font-size:11px;font-weight:600;}
+.tid{font-size:10px;color:var(--g400);font-family:monospace;}
+.tdel{background:none;border:none;cursor:pointer;color:var(--g400);font-size:14px;padding:1px 4px;}
+.tdel:hover{color:var(--danger);}
+
+/* ── Dataset panel in types tab ── */
+.ds-card{border:1px solid var(--g200);border-radius:8px;overflow:hidden;margin-bottom:8px;}
+.ds-card-hd{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--g50);
+  border-bottom:1px solid var(--g200);}
+.ds-card-name{flex:1;font-size:11px;font-weight:700;}
+.ds-card-meta{font-size:10px;color:var(--g400);}
+.ds-card-acts{display:flex;gap:4px;}
+.ds-card-body{padding:8px 10px;}
+.ds-chips{display:flex;gap:4px;flex-wrap:wrap;}
+.ds-chip{padding:2px 8px;border-radius:20px;background:var(--al);color:var(--a);
+  font-size:10px;font-weight:600;border:1px solid var(--am);}
+
+/* ── Angular tab ── */
+.sel-row{display:flex;align-items:center;gap:7px;margin-bottom:10px;
+  background:var(--g50);border:1px solid var(--g200);border-radius:6px;padding:7px 9px;}
+.sel-row label{font-size:9px;font-weight:700;color:var(--g600);white-space:nowrap;
+  text-transform:uppercase;letter-spacing:.05em;}
+.sel-row input{flex:1;border:none;background:none;font-size:11px;font-weight:700;
+  color:var(--a);outline:none;padding:0;}
+.ctabs{display:flex;background:var(--adp);border-radius:7px 7px 0 0;overflow:hidden;}
+.ctab{flex:1;padding:7px 5px;border:none;background:none;cursor:pointer;
+  font-family:inherit;font-size:10px;font-weight:600;color:rgba(255,255,255,.4);transition:all .15s;}
+.ctab.on{color:#fff;background:rgba(255,255,255,.1);}
+.cblock{background:var(--adp);color:#cce0f3;border-radius:0 0 7px 7px;
+  padding:11px;font-size:10px;line-height:1.65;overflow-x:auto;
+  font-family:'Fira Code','Consolas',monospace;white-space:pre;
+  min-height:200px;max-height:380px;overflow-y:auto;}
+.cheader{display:flex;align-items:center;justify-content:space-between;margin:7px 0 4px;}
+.cpybtn{background:none;border:1px solid var(--am);border-radius:4px;
+  padding:2px 8px;font-size:10px;color:var(--a);cursor:pointer;font-family:inherit;}
+.cpybtn:hover{background:var(--al);}
+.cpybtn.ok2{color:var(--ok);border-color:#a5d6a7;}
+
+/* ── Settings ── */
+.sg{background:var(--g50);border:1px solid var(--g200);border-radius:7px;padding:10px;margin-bottom:9px;}
+.sg .lbl{margin-bottom:7px;}
+.sg-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.sf label{font-size:9px;font-weight:700;color:var(--g400);text-transform:uppercase;
+  letter-spacing:.06em;margin-bottom:3px;display:block;}
+.vm{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--g100);font-size:11px;}
+.vm:last-child{border:none;} .vm-t{min-width:52px;} .vm-v{flex:1;color:var(--g600);}.vm-r{font-size:10px;color:var(--g400);}
+
+@keyframes spin{to{transform:rotate(360deg);}}
+.spin{width:12px;height:12px;border:2px solid var(--as);border-top-color:var(--a);
+  border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--g200);border-radius:2px;}
+@keyframes toastIn{
+  from{opacity:0;transform:translateX(-50%) translateY(5px);}
+  to{opacity:1;transform:translateX(-50%) translateY(0);}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hicon">⊞</div>
+  <div><div class="htitle">Table Builder</div><div class="hsub" id="hSub">Table-cell · Auto Layout</div></div>
+  <div class="hdr-r"><span class="hsize" id="hSize"></span></div>
+</div>
+<div class="sbar">
+  <div class="dot warn" id="cDot"></div>
+  <span id="cStatus">Using default component: Table-cell</span>
+</div>
+<div class="tabs">
+  <button class="tab active" data-tab="builder" onclick="sw('builder')"><span class="ti">⊞</span>Builder</button>
+  <button class="tab"        data-tab="types"   onclick="sw('types')"><span class="ti">🏷</span>Datasets</button>
+  <button class="tab"        data-tab="angular" onclick="sw('angular')"><span class="ti">🅰</span>Angular</button>
+  <button class="tab"        data-tab="settings"onclick="sw('settings')"><span class="ti">⚙</span>Settings</button>
+</div>
+
+<div class="panels">
+
+<!-- ══ BUILDER ══ -->
+<div class="panel active" id="panel-builder">
+
+  <!-- Dataset selector bar -->
+  <div class="ds-bar">
+    <span class="ds-label">Dataset</span>
+    <div class="ds-tabs" id="dsTabs"></div>
+    <button class="ds-add" onclick="sw('types')" title="Manage datasets">+</button>
+  </div>
+
+  <!-- Columns — horizontal scroll -->
+  <div class="cols-scroll" id="colsScroll">
+    <!-- Cards rendered here by JS -->
+    <div class="col-add" onclick="addCol()">
+      <span class="col-add-ico">+</span>
+      <span>Add column</span>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="prev-area" id="prevArea">
+    <div class="prev-lbl">Preview — <span id="prevMeta"></span></div>
+    <div class="prev-wrap"><table class="prev" id="prevTbl"></table></div>
+  </div>
+
+  <!-- Bottom: footer toggle + table name -->
+  <div class="builder-footer">
+    <div class="bf-togrow">
+      Footer row
+      <button class="tog" id="togBFoot" onclick="toggleBP('showFooter',this)"></button>
+    </div>
+    <div class="bf-togrow">
+      Preview
+      <button class="tog on" id="togPrev" onclick="toggleBP('showPreview',this)"></button>
+    </div>
+    <input type="text" id="tableName" value="Table" placeholder="Table name"
+      style="flex:1;font-size:11px;font-weight:600"/>
+  </div>
+</div>
+
+<!-- ══ DATASETS (was Types) ══ -->
+<div class="panel" id="panel-types">
+  <div class="panel-scroll">
+
+    <div class="sec">
+      <div class="lbl" style="justify-content:space-between">
+        <span>Datasets <span class="pill" id="dsCount">0</span></span>
+        <button class="bs" onclick="showNewDsForm()">+ New dataset</button>
+      </div>
+
+      <!-- New dataset form (hidden by default) -->
+      <div id="newDsForm" style="display:none;background:var(--al);border:1px solid var(--am);
+        border-radius:7px;padding:10px;margin-bottom:10px;">
+        <div class="lbl" style="margin-bottom:7px">New Dataset</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input type="text" id="newDsName" placeholder="Dataset name (e.g. Clients, Products)…" style="flex:1"/>
+        </div>
+        <div style="margin-bottom:8px">
+          <div class="drop" id="newDsDrop" style="padding:12px"
+            onclick="document.getElementById('newDsFile').click()"
+            ondragover="event.preventDefault();this.classList.add('over')"
+            ondragleave="this.classList.remove('over')"
+            ondrop="handleNewDsDrop(event)">
+            <div class="dropico">📂</div>
+            <div class="droptxt">Drop CSV or click to browse<br><span>Headers → types · Row 1 → mock values</span></div>
+          </div>
+          <input type="file" id="newDsFile" accept=".csv" style="display:none" onchange="handleNewDsFile(this)"/>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="bs" onclick="saveNewDs()">+ Create dataset</button>
+          <button class="bg" onclick="hideNewDsForm()">Cancel</button>
+        </div>
+        <div id="newDsPreview" style="margin-top:8px;font-size:10px;color:var(--g600)"></div>
+      </div>
+
+      <div id="dsList"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Manual type add (added to active dataset) -->
+    <div class="sec">
+      <div class="lbl">Add type to active dataset</div>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="newLbl" placeholder="Label…" style="flex:1"
+          onkeydown="if(event.key==='Enter')addType()"/>
+        <select id="newKind" style="width:100px">
+          <option value="text">Text</option>
+          <option value="number">Number</option>
+          <option value="slot">Slot</option>
+          <option value="checkbox">Checkbox</option>
+        </select>
+        <button class="bs" onclick="addType()">+ Add</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ ANGULAR ══ -->
+<div class="panel" id="panel-angular">
+  <div class="panel-scroll">
+    <div class="sel-row">
+      <label>Component tag</label>
+      <input type="text" id="angSel" value="app-table-cell" oninput="requestAngular()"/>
+      <button class="bg" onclick="requestAngular()">⟳</button>
+    </div>
+    <div class="ctabs">
+      <button class="ctab on"  onclick="showCT('html',this)">Template</button>
+      <button class="ctab"     onclick="showCT('ts',this)">Component</button>
+      <button class="ctab"     onclick="showCT('svc',this)">Service</button>
+      <button class="ctab"     onclick="showCT('mod',this)">Module</button>
+    </div>
+    <div id="ct-html">
+      <div class="cheader">
+        <div class="lbl" style="margin-bottom:0">table.component.html</div>
+        <button class="cpybtn" id="cpH" onclick="cpCode('html')">Copy</button>
+      </div>
+      <pre class="cblock" id="cHtml"><!-- click ⟳ --></pre>
+    </div>
+    <div id="ct-ts" style="display:none">
+      <div class="cheader">
+        <div class="lbl" style="margin-bottom:0">table.component.ts</div>
+        <button class="cpybtn" id="cpT" onclick="cpCode('ts')">Copy</button>
+      </div>
+      <pre class="cblock" id="cTs">// click ⟳</pre>
+    </div>
+    <div id="ct-svc" style="display:none">
+      <div class="cheader">
+        <div class="lbl" style="margin-bottom:0">table.service.ts</div>
+        <button class="cpybtn" id="cpS" onclick="cpCode('svc')">Copy</button>
+      </div>
+      <pre class="cblock" id="cSvc">// click ⟳</pre>
+    </div>
+    <div id="ct-mod" style="display:none">
+      <div class="cheader">
+        <div class="lbl" style="margin-bottom:0">Module / imports</div>
+        <button class="cpybtn" id="cpM" onclick="cpCode('mod')">Copy</button>
+      </div>
+      <pre class="cblock" id="cMod">// click ⟳</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
+<div class="panel" id="panel-settings">
+  <div class="panel-scroll">
+    <div class="info">Plugin defaults to <strong>Table-cell</strong>. Only change if your component has a different name or layer names.</div>
+    <div class="sg">
+      <div class="lbl">Component Set Name</div>
+      <input type="text" id="cfgCompName" value="Table-cell" placeholder="Table-cell"/>
+    </div>
+    <div class="sg">
+      <div class="lbl">Text Layer Names</div>
+      <div class="sg-grid">
+        <div class="sf"><label>Primary value</label><input type="text" id="cfgLayerValue" value="Value"/></div>
+        <div class="sf"><label>Subvalue</label><input type="text" id="cfgLayerSub" value="Subvalue"/></div>
+      </div>
+    </div>
+    <div class="sg">
+      <div class="lbl">Boolean Property</div>
+      <input type="text" id="cfgBoolProp" value="Show Subvalue"/>
+    </div>
+    <div class="sg">
+      <div class="lbl">Default Row Count <span class="pill" id="rcPill">5</span></div>
+      <input type="range" min="1" max="30" value="5" id="rowCount"
+        oninput="document.getElementById('rcPill').textContent=this.value"/>
+    </div>
+    <div class="divider"></div>
+    <div class="sec">
+      <div class="lbl">Variant Map Reference</div>
+      <div class="vm"><span class="bdg bdg-text vm-t">Title</span><span class="vm-v">Default / Checkbox</span><span class="vm-r">Header</span></div>
+      <div class="vm"><span class="bdg vm-t" style="background:var(--g100);color:var(--g600)">Body</span><span class="vm-v">Default (text) / Values (number) / Slot</span><span class="vm-r">Cell</span></div>
+      <div class="vm"><span class="bdg vm-t" style="background:var(--adp);color:#fff">Footer</span><span class="vm-v">Number / Text</span><span class="vm-r">Totals</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer bars -->
+<div class="fb active" id="fb-builder">
+  <button class="bs" id="btnSync" onclick="syncUpdate()" title="Update text/props on existing table, keep interactions">↺ Sync data</button>
+  <button class="bs" id="btnAddCols" onclick="addColumns()" title="Append new columns without touching existing ones">+ Add cols</button>
+  <button class="bp" style="flex:1" id="btnGen" onclick="generateTable()">⊞ Generate</button>
+</div>
+<div class="fb" id="fb-types">
+  <button class="bp" style="flex:1" onclick="toast('Datasets saved ✓')">✓ Done</button>
+</div>
+<div class="fb" id="fb-angular">
+  <button class="bs" onclick="requestAngular()">⟳ Regen</button>
+  <button class="bp" style="flex:1" onclick="dlAll()">⬇ Download all</button>
+</div>
+<div class="fb" id="fb-settings">
+  <button class="bs" onclick="reScan()">⟳ Re-scan page</button>
+  <button class="bp" style="flex:1" onclick="saveSettings()">✓ Save settings</button>
+</div>
+</div>
+
+<div class="rh" id="rh">
+  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="var(--g600)" stroke-width="1.5" stroke-linecap="round">
+    <line x1="9" y1="3" x2="3" y2="9"/><line x1="9" y1="7" x2="7" y2="9"/>
+  </svg>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+// Datasets: array of { id, name, types:[], rows:[] }
+// types: { id, label, kind, mockVal }
+// Active dataset drives the type selector in builder
+var S = {
+  cfg:{ compName:'Table-cell', layerValue:'Value', layerSub:'Subvalue', boolProp:'Show Subvalue' },
+  bp:{ showFooter:false, showPreview:true },
+  datasets:[], // loaded from storage
+  activeDsId:null,
+  cols:[
+    {id:'c1',label:'Name',   typeId:'name',   subTypeId:'',kind:'text',   showSub:false,footer:'hidden',sizing:'hug'},
+    {id:'c2',label:'Status', typeId:'status', subTypeId:'',kind:'slot',   showSub:false,footer:'hidden',sizing:'hug'},
+    {id:'c3',label:'Value',  typeId:'value',  subTypeId:'',kind:'number', showSub:false,footer:'hidden',sizing:'hug'},
+  ],
+  ang:{html:'',ts:'',service:'',moduleImports:''},
+  dragSrc:null,
+  winW:800, winH:600,
+  newDsPending:null, // { name, types, rows } staged before confirm
+};
+
+var FALLBACK_DS = {
+  id:'_default', name:'Default',
+  types:[
+    {id:'name',  label:'Name',  kind:'text',  mockVal:'Project Alpha'},
+    {id:'status',label:'Status',kind:'slot',  mockVal:'Active'},
+    {id:'value', label:'Value', kind:'number',mockVal:'1.200'},
+    {id:'date',  label:'Date',  kind:'text',  mockVal:'2025-01-15'},
+  ],
+  rows:[
+    {name:'Project Alpha', status:'Active',  value:'1.200', date:'2025-01-15'},
+    {name:'Beta Launch',   status:'Pending', value:'3.450', date:'2025-02-01'},
+    {name:'Gamma Review',  status:'Closed',  value:'780',   date:'2024-12-10'},
+  ]
+};
+
+// ── Persistence via figma.clientStorage ───────────────────────
+// All reads/writes go through code.js which calls figma.clientStorage
+// (localStorage is unavailable in the Figma plugin sandbox)
+
+var _persistTimer = null;
+
+function persist(){
+  // Debounce: collapse rapid successive saves into one write 300ms later
+  if(_persistTimer) clearTimeout(_persistTimer);
+  _persistTimer = setTimeout(function(){
+    _persistTimer = null;
+    pp({ type: 'saveData', payload: {
+      datasets:   S.datasets,
+      activeDsId: S.activeDsId,
+      cols:       S.cols,
+      bp:         S.bp,
+    }});
+  }, 300);
+}
+
+function applyPersistedData(d){
+  if(!d) return false;
+  if(d.datasets && Array.isArray(d.datasets) && d.datasets.length){
+    S.datasets = d.datasets;
+  }
+  if(d.activeDsId) S.activeDsId = d.activeDsId;
+  if(d.cols && Array.isArray(d.cols) && d.cols.length){
+    // Migrate older saved cols that lack newer fields
+    S.cols = d.cols.map(function(col){
+      return {
+        id:        col.id       || uid(),
+        label:     col.label    || 'Column',
+        typeId:    col.typeId   || '',
+        subTypeId: col.subTypeId|| '',
+        kind:      col.kind     || 'text',
+        showSub:   col.showSub  || false,
+        footer:    col.footer   || 'hidden',
+        sizing:    col.sizing   || 'hug',
+      };
+    });
+  }
+  if(d.bp) S.bp = Object.assign({}, S.bp, d.bp);
+  return true;
+}
+
+// ── Active dataset helpers ────────────────────────────────────
+function activeDs(){
+  if(S.datasets.length===0) return FALLBACK_DS;
+  var ds = S.datasets.find(function(d){return d.id===S.activeDsId;});
+  return ds || S.datasets[0];
+}
+function activeTypes(){ return activeDs().types||[]; }
+function activeRows(){ return activeDs().rows||[]; }
+
+// ═══════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════
+function pp(msg){ parent.postMessage({pluginMessage:msg},'*'); }
+function klbl(k){ return {text:'Text',number:'Number',slot:'Slot',checkbox:'Checkbox'}[k]||k; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getType(id){ return activeTypes().find(function(t){return t.id===id;})||null; }
+function uid(){ return '_'+Math.random().toString(36).slice(2,8); }
+
+// ═══════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════
+function sw(tab){
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.classList.toggle('active',t.dataset.tab===tab);});
+  document.querySelectorAll('.panel').forEach(function(p){
+    p.classList.toggle('active',p.id==='panel-'+tab);});
+  ['builder','types','angular','settings'].forEach(function(t){
+    var fb=document.getElementById('fb-'+t);
+    if(fb) fb.classList.toggle('active',t===tab);});
+  if(tab==='builder'){ renderDsBar(); renderCols(); }
+  if(tab==='types')   renderDsList();
+  if(tab==='angular') requestAngular();
+}
+
+// ═══════════════════════════════════════════
+//  RESIZE
+// ═══════════════════════════════════════════
+(function(){
+  var h=document.getElementById('rh'),sx,sy,sw2,sh;
+  h.addEventListener('mousedown',function(e){
+    e.preventDefault(); sx=e.clientX; sy=e.clientY; sw2=S.winW; sh=S.winH;
+    function mv(e){
+      var nw=Math.min(1400,Math.max(480,sw2+(e.clientX-sx)));
+      var nh=Math.min(1000,Math.max(400,sh+(e.clientY-sy)));
+      S.winW=nw; S.winH=nh;
+      pp({type:'resize',width:Math.round(nw),height:Math.round(nh)});
+      document.getElementById('hSize').textContent=Math.round(nw)+'×'+Math.round(nh);
+    }
+    function up(){
+      document.removeEventListener('mousemove',mv);
+      document.removeEventListener('mouseup',up);
+      setTimeout(function(){document.getElementById('hSize').textContent='';},900);
+    }
+    document.addEventListener('mousemove',mv);
+    document.addEventListener('mouseup',up);
+  });
+})();
+
+// ═══════════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════════
+function saveSettings(){
+  S.cfg.compName  =document.getElementById('cfgCompName').value.trim()||'Table-cell';
+  S.cfg.layerValue=document.getElementById('cfgLayerValue').value.trim()||'Value';
+  S.cfg.layerSub  =document.getElementById('cfgLayerSub').value.trim()||'Subvalue';
+  S.cfg.boolProp  =document.getElementById('cfgBoolProp').value.trim()||'Show Subvalue';
+  document.getElementById('cStatus').textContent='Using: "'+S.cfg.compName+'"';
+  toast('Settings saved ✓');
+}
+function reScan(){ saveSettings(); pp({type:'scanPage'}); }
+
+// ═══════════════════════════════════════════
+//  DATASETS
+// ═══════════════════════════════════════════
+function renderDsBar(){
+  var bar=document.getElementById('dsTabs');
+  var all = S.datasets.length ? S.datasets : [FALLBACK_DS];
+  bar.innerHTML=all.map(function(ds){
+    var act = ds.id===S.activeDsId || (!S.activeDsId && ds===all[0]);
+    return '<button class="ds-tab'+(act?' active':'')+'"'+
+      ' onclick="setActiveDs(\''+ds.id+'\')">'
+      +esc(ds.name)+'</button>';
+  }).join('');
+}
+
+function setActiveDs(id){
+  S.activeDsId=id; persist();
+  renderDsBar(); renderCols();
+  toast('Dataset: '+activeDs().name);
+}
+
+function renderDsList(){
+  document.getElementById('dsCount').textContent=S.datasets.length;
+  var all = S.datasets.length ? S.datasets : [FALLBACK_DS];
+  document.getElementById('dsList').innerHTML=all.map(function(ds){
+    var isDefault = ds.id==='_default';
+    return '<div class="ds-card">'+
+      '<div class="ds-card-hd">'+
+        '<span style="font-size:14px">📋</span>'+
+        '<div>'+
+          '<div class="ds-card-name">'+esc(ds.name)+'</div>'+
+          '<div class="ds-card-meta">'+ds.types.length+' columns · '+ds.rows.length+' rows</div>'+
+        '</div>'+
+        '<div class="ds-card-acts">'+
+          '<button class="bs" style="font-size:10px;padding:3px 8px" onclick="setActiveDs(\''+ds.id+'\')">Use</button>'+
+          (isDefault?'':'<button class="bd" onclick="deleteDs(\''+ds.id+'\')">Delete</button>')+
+        '</div>'+
+      '</div>'+
+      '<div class="ds-card-body">'+
+        '<div class="ds-chips">'+
+          ds.types.map(function(t){
+            return '<span class="ds-chip bdg-'+t.kind+'">'+esc(t.label)+'</span>';
+          }).join('')+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function showNewDsForm(){ document.getElementById('newDsForm').style.display='block'; }
+function hideNewDsForm(){
+  document.getElementById('newDsForm').style.display='none';
+  document.getElementById('newDsName').value='';
+  document.getElementById('newDsPreview').textContent='';
+  S.newDsPending=null;
+}
+
+function deleteDs(id){
+  S.datasets=S.datasets.filter(function(d){return d.id!==id;});
+  if(S.activeDsId===id) S.activeDsId=S.datasets.length?S.datasets[0].id:null;
+  persist(); renderDsList(); renderDsBar();
+  toast('Dataset deleted');
+}
+
+// ── CSV parsing ───────────────────────────────────────────────
+function parseCSVLine(line){
+  var result=[],cur='',inQ=false;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(ch==='"'){inQ=!inQ;}
+    else if(ch===','&&!inQ){result.push(cur.trim());cur='';}
+    else{cur+=ch;}
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function parseCSV(text){
+  var raw=text.replace(/\r/g,'');
+  var lines=raw.split('\n').filter(function(l){return l.trim()!=='';});
+  if(!lines.length) return null;
+  var headers=parseCSVLine(lines[0]);
+  var headerIds=headers.map(function(h){
+    return h.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+  });
+  var rows=[];
+  for(var i=1;i<lines.length;i++){
+    var vals=parseCSVLine(lines[i]);
+    var row={};
+    headerIds.forEach(function(id,j){row[id]=vals[j]||'';});
+    rows.push(row);
+  }
+  var types=headers.map(function(h,i){
+    var id=headerIds[i];
+    var kind=/price|value|total|amount|qty|count|num/i.test(h)?'number':'text';
+    var mockVal=rows[0]?rows[0][id]||h:h;
+    return {id:id,label:h,kind:kind,mockVal:mockVal};
+  });
+  return {types:types, rows:rows, headers:headers};
+}
+
+function handleNewDsDrop(e){
+  e.preventDefault();
+  document.getElementById('newDsDrop').classList.remove('over');
+  var f=e.dataTransfer.files[0];
+  if(!f||!f.name.endsWith('.csv')){toast('Drop a CSV',true);return;}
+  var inp=document.getElementById('newDsFile');
+  var dt=new DataTransfer(); dt.items.add(f); inp.files=dt.files;
+  handleNewDsFile(inp);
+}
+function handleNewDsFile(inp){
+  var f=inp.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(e){
+    var parsed=parseCSV(e.target.result);
+    if(!parsed){toast('Could not parse CSV',true);return;}
+    S.newDsPending=parsed;
+    // Auto-fill name from filename if empty
+    var nameInp=document.getElementById('newDsName');
+    if(!nameInp.value.trim()){
+      nameInp.value=f.name.replace(/\.csv$/i,'').replace(/[-_]/g,' ');
+    }
+    document.getElementById('newDsPreview').innerHTML=
+      '✓ '+parsed.rows.length+' rows · '+parsed.types.length+' columns: '+
+      parsed.headers.slice(0,6).join(', ')+(parsed.headers.length>6?'…':'');
+  };
+  r.readAsText(f); inp.value='';
+}
+function saveNewDs(){
+  var name=document.getElementById('newDsName').value.trim();
+  if(!name){toast('Enter a dataset name',true);return;}
+  if(!S.newDsPending){toast('Drop a CSV file first',true);return;}
+  var ds={id:uid(), name:name, types:S.newDsPending.types, rows:S.newDsPending.rows};
+  S.datasets.push(ds);
+  S.activeDsId=ds.id;
+  persist(); hideNewDsForm(); renderDsList(); renderDsBar();
+  toast('Dataset "'+name+'" created ✓');
+}
+
+// Manual type add to active dataset
+function addType(){
+  var lbl=document.getElementById('newLbl').value.trim();
+  var kind=document.getElementById('newKind').value;
+  if(!lbl){return;}
+  var ds=activeDs();
+  if(ds.id==='_default'){toast('Select or create a dataset first',true);return;}
+  var id=lbl.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+  if(ds.types.find(function(t){return t.id===id;})){toast('Already exists');return;}
+  ds.types.push({id:id,label:lbl,kind:kind,mockVal:lbl});
+  persist(); renderDsList();
+  document.getElementById('newLbl').value='';
+  if(S.tab==='builder') renderCols();
+  toast('Type added to "'+ds.name+'"');
+}
+
+// ═══════════════════════════════════════════
+//  COLUMNS (horizontal layout)
+// ═══════════════════════════════════════════
+function subTypeRow(col){
+  if(!col.showSub) return '';
+  return '<div class="cf" style="margin-top:3px">'+
+    '<span class="cf-lbl">Subvalue type</span>'+
+    '<select class="csel" onchange="updColSubType(\''+col.id+'\',this.value)">'+
+      typeOptions(col.subTypeId||'')+
+    '</select>'+
+  '</div>';
+}
+
+function typeOptions(selectedId){
+  var opts='<option value="">— type —</option>';
+  activeTypes().forEach(function(t){
+    opts+='<option value="'+esc(t.id)+'"'+(t.id===selectedId?' selected':'')+'>'+esc(t.label)+'</option>';
+  });
+  return opts;
+}
+
+function renderCols(){
+  var scroll=document.getElementById('colsScroll');
+  var html=S.cols.map(function(col,i){
+    var hue='h'+(i%6);
+    return '<div class="col-card" id="cc-'+col.id+'"'+
+      ' ondragover="dov(event,'+i+')"'+
+      ' ondragleave="dlv('+i+')"'+
+      ' ondrop="ddp(event,'+i+')"'+
+      ' ondragend="de()">'+
+
+      '<div class="col-top '+hue+'"'+
+        ' draggable="true"'+
+        ' ondragstart="ds('+i+')">'+
+        '<div class="col-top-row">'+
+          '<span class="col-handle">⠿</span>'+
+          '<input type="text" class="col-name" value="'+esc(col.label)+'"'+
+            ' onchange="updCol(\''+col.id+'\',\'label\',this.value)"'+
+            ' onclick="event.stopPropagation()"/>'+
+          '<button class="col-del" onclick="rmCol(\''+col.id+'\')">×</button>'+
+        '</div>'+
+        '<span class="bdg bdg-'+col.kind+'" style="align-self:flex-start">'+klbl(col.kind)+'</span>'+
+      '</div>'+
+
+      '<div class="col-body">'+
+        '<div class="cf">'+
+          '<span class="cf-lbl">Type</span>'+
+          '<select class="csel" onchange="updColType(\''+col.id+'\',this.value)">'+
+            typeOptions(col.typeId)+
+          '</select>'+
+        '</div>'+
+        '<div class="cf">'+
+          '<span class="cf-lbl">Variant</span>'+
+          '<div class="kchips">'+
+            ['text','number','slot','checkbox'].map(function(k){
+              return '<button class="kchip'+(col.kind===k?' on':'')+'"'+
+                ' onclick="updCol(\''+col.id+'\',\'kind\',\''+k+'\')">'+klbl(k)+'</button>';
+            }).join('')+
+          '</div>'+
+        '</div>'+
+        '<div class="cf">'+
+          '<span class="cf-lbl">Footer</span>'+
+          '<select class="csel footsel" onchange="updCol(\''+col.id+'\',\'footer\',this.value)">'+
+            '<option value="hidden"'+(col.footer==='hidden'?' selected':'')+'>Hidden</option>'+
+            '<option value="text"'+(col.footer==='text'?' selected':'')+'>Text</option>'+
+            '<option value="number"'+(col.footer==='number'?' selected':'')+'>Number</option>'+
+          '</select>'+
+        '</div>'+
+        '<div class="cf">'+
+          '<span class="cf-lbl">Width</span>'+
+          '<div class="kchips">'+
+            '<button class="kchip'+(col.sizing==='hug'?' on':'')+' kchip-hug"'+
+              ' onclick="updCol(\''+col.id+'\',\'sizing\',\'hug\')">Hug</button>'+
+            '<button class="kchip'+(col.sizing==='fill'?' on':'')+' kchip-fill"'+
+              ' onclick="updCol(\''+col.id+'\',\'sizing\',\'fill\')">Fill</button>'+
+          '</div>'+
+        '</div>'+
+        '<button class="subtog'+(col.showSub?' on':'')+'"'+
+          ' onclick="updCol(\''+col.id+'\',\'showSub\','+(!col.showSub)+')">'+
+          (col.showSub?'▾ Subvalue on':'▸ Subvalue off')+
+        '</button>'+
+        subTypeRow(col)+
+      '</div>'+
+    '</div>';
+  }).join('');
+
+  // Keep the add-column button at the end
+  scroll.innerHTML = html +
+    '<div class="col-add" onclick="addCol()">'+
+      '<span class="col-add-ico">+</span><span>Add column</span>'+
+    '</div>';
+
+  renderPreview();
+  persist();
+}
+
+function addCol(){
+  S.cols.push({id:uid(),label:'New Column',typeId:'',subTypeId:'',kind:'text',showSub:false,footer:'hidden',sizing:'hug'});
+  renderCols();
+  // Scroll to end
+  var sc=document.getElementById('colsScroll');
+  sc.scrollLeft=sc.scrollWidth;
+}
+function rmCol(id){ S.cols=S.cols.filter(function(c){return c.id!==id;}); renderCols(); }
+
+function updCol(id,k,v){
+  var col=S.cols.find(function(c){return c.id===id;}); if(!col) return;
+  if(v==='true') v=true; else if(v==='false') v=false;
+  col[k]=v; renderCols();
+}
+function updColType(id,typeId){
+  var col=S.cols.find(function(c){return c.id===id;}); if(!col) return;
+  col.typeId=typeId;
+  var t=getType(typeId);
+  if(t){ col.kind=t.kind; col.label=t.label; }
+  renderCols();
+}
+function updColSubType(id,subTypeId){
+  var col=S.cols.find(function(c){return c.id===id;}); if(!col) return;
+  col.subTypeId=subTypeId;
+  renderCols();
+}
+
+// ── Drag (horizontal) ─────────────────────────────────────────
+function ds(i){ S.dragSrc=i;
+  setTimeout(function(){
+    var cc=document.querySelectorAll('.col-card'); if(cc[i]) cc[i].classList.add('dragging');},0);}
+function dov(e,i){ e.preventDefault();
+  document.querySelectorAll('.col-card').forEach(function(c,ci){
+    c.classList.toggle('drag-over',ci===i&&i!==S.dragSrc);});}
+function dlv(i){ var cc=document.querySelectorAll('.col-card');
+  if(cc[i]) cc[i].classList.remove('drag-over');}
+function ddp(e,i){ e.preventDefault();
+  if(S.dragSrc!==null&&S.dragSrc!==i){
+    var a=S.cols.slice(); var m=a.splice(S.dragSrc,1)[0]; a.splice(i,0,m); S.cols=a;}}
+function de(){ S.dragSrc=null; renderCols(); }
+
+function toggleBP(k,btn){
+  S.bp[k]=!S.bp[k]; btn.classList.toggle('on',S.bp[k]);
+  if(k==='showPreview') document.getElementById('prevArea').style.display=S.bp.showPreview?'block':'none';
+  renderPreview(); persist();
+}
+
+// ═══════════════════════════════════════════
+//  PREVIEW
+// ═══════════════════════════════════════════
+function renderPreview(){
+  if(!S.bp.showPreview) return;
+  var rows=activeRows();
+  var ds=activeDs();
+  document.getElementById('prevMeta').textContent=
+    ds.name+' · '+rows.length+' rows · '+S.cols.length+' columns';
+
+  var th='<thead><tr>'+S.cols.map(function(c){
+    return '<th>'+esc(c.label)+'</th>';}).join('')+'</tr></thead>';
+
+  var tbody='<tbody>'+rows.map(function(row){
+    return '<tr>'+S.cols.map(function(c){
+      var val=null;
+      if(c.typeId && row[c.typeId]!==undefined) val=row[c.typeId];
+      else if(row[c.id]!==undefined) val=row[c.id];
+      else{ var t=getType(c.typeId); val=t?t.mockVal:null; }
+      if(val===null||val===undefined) val='—';
+      var subVal = '';
+      if(c.showSub && c.subTypeId && row[c.subTypeId] !== undefined) subVal = row[c.subTypeId];
+      var tdContent = esc(String(val))+(subVal ? '<br><span style="font-size:9px;color:var(--g400)">'+esc(String(subVal))+'</span>' : '');
+      return '<td style="text-align:'+(c.kind==='number'?'right':'left')+'">'+tdContent+'</td>';
+    }).join('')+'</tr>';
+  }).join('')+'</tbody>';
+
+  var tfoot='';
+  if(S.bp.showFooter && S.cols.some(function(c){return c.footer!=='hidden';})){
+    tfoot='<tfoot><tr>'+S.cols.map(function(c){
+      return '<td style="text-align:'+(c.kind==='number'?'right':'left')+'">'
+        +(c.footer==='number'?'Σ':c.footer==='text'?'—':'')+'</td>';
+    }).join('')+'</tr></tfoot>';
+  }
+  document.getElementById('prevTbl').innerHTML=th+tbody+tfoot;
+}
+
+// ═══════════════════════════════════════════
+//  GENERATE TABLE
+// ═══════════════════════════════════════════
+function generateTable(){
+  var rc=parseInt(document.getElementById('rowCount').value)||5;
+  var tn=document.getElementById('tableName').value||'Table';
+  var btn=document.getElementById('btnGen');
+  btn.innerHTML='<span class="spin"></span> Generating…'; btn.disabled=true;
+  pp({type:'generateTable',payload:{
+    columns:S.cols, rows:activeRows(), tableName:tn,
+    componentName:S.cfg.compName,
+    layerValue:S.cfg.layerValue, layerSub:S.cfg.layerSub, boolProp:S.cfg.boolProp,
+    options:{showFooter:S.bp.showFooter, rowCount:rc}
+  }});
+}
+
+// ═══════════════════════════════════════════
+//  ANGULAR
+// ═══════════════════════════════════════════
+function showCT(tab,btn){
+  ['html','ts','svc','mod'].forEach(function(t){
+    document.getElementById('ct-'+t).style.display=t===tab?'block':'none';});
+  document.querySelectorAll('.ctab').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+}
+
+function addColumns(){
+  var btn=document.getElementById('btnAddCols');
+  btn.innerHTML='<span class="spin"></span>'; btn.disabled=true;
+  var rc=parseInt(document.getElementById('rowCount').value)||5;
+  pp({type:'addColumns', payload:{
+    columns:S.cols, rows:activeRows(),
+    componentName:S.cfg.compName,
+    layerValue:S.cfg.layerValue, layerSub:S.cfg.layerSub, boolProp:S.cfg.boolProp,
+    options:{showFooter:S.bp.showFooter, rowCount:rc}
+  }});
+  setTimeout(function(){btn.innerHTML='+ Add cols';btn.disabled=false;},4000);
+}
+
+function syncUpdate(){
+  var rc=parseInt(document.getElementById('rowCount').value)||5;
+  var btn=document.getElementById('btnSync');
+  btn.innerHTML='<span class="spin"></span>';btn.disabled=true;
+  pp({type:'updateTable', payload:{
+    columns:S.cols, rows:activeRows(),
+    componentName:S.cfg.compName,
+    layerValue:S.cfg.layerValue, layerSub:S.cfg.layerSub, boolProp:S.cfg.boolProp,
+    options:{showFooter:S.bp.showFooter, rowCount:rc}
+  }});
+  setTimeout(function(){btn.innerHTML='↺ Update selected';btn.disabled=false;},3000);
+}
+function requestAngular(){
+  var sel=document.getElementById('angSel').value||'app-table-cell';
+  pp({type:'generateAngular',payload:{columns:S.cols,showFooter:S.bp.showFooter,componentSelector:sel}});
+}
+function cpCode(k){
+  var map={html:'cHtml',ts:'cTs',svc:'cSvc',mod:'cMod'};
+  var bmap={html:'cpH',ts:'cpT',svc:'cpS',mod:'cpM'};
+  navigator.clipboard.writeText(document.getElementById(map[k]).textContent).then(function(){
+    var b=document.getElementById(bmap[k]);
+    b.textContent='✓ Copied!';b.classList.add('ok2');
+    setTimeout(function(){b.textContent='Copy';b.classList.remove('ok2');},1800);
+  });
+}
+function dlAll(){
+  [{n:'table.component.html',c:S.ang.html},
+   {n:'table.component.ts',  c:S.ang.ts},
+   {n:'table.service.ts',    c:S.ang.service},
+   {n:'table.module.imports.ts',c:S.ang.moduleImports}].forEach(function(f){
+    if(!f.c) return;
+    var b=new Blob([f.c],{type:'text/plain'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.n;a.click();
+  });
+}
+
+// ═══════════════════════════════════════════
+//  MESSAGES
+// ═══════════════════════════════════════════
+window.onmessage=function(event){
+  var msg=event.data&&event.data.pluginMessage; if(!msg) return;
+  switch(msg.type){
+    case 'dataLoaded':
+      initUI(msg.payload);
+      break;
+    case 'componentStatus':
+      document.getElementById('cDot').className='dot '+(msg.found?'ok':'warn');
+      document.getElementById('cStatus').textContent=msg.found
+        ?'"'+msg.name+'" resolved ✓'
+        :'Component "'+S.cfg.compName+'" — will resolve on generate';
+      break;
+    case 'componentList':
+      if(msg.list&&msg.list.length){
+        var match=msg.list.find(function(c){return c.name===S.cfg.compName;});
+        if(match) pp({type:'selectComponent',key:match.key,name:match.name});
+        toast('Found: '+msg.list.map(function(c){return c.name;}).join(', '));
+      } else { toast('No component sets on this page',true); }
+      break;
+    case 'componentSelected':
+      document.getElementById('cDot').className='dot ok';
+      document.getElementById('cStatus').textContent='"'+msg.name+'" connected ✓';
+      break;
+    case 'selection':
+      document.getElementById('hSub').textContent=
+        msg.data?'Selected: '+msg.data.name:S.cfg.compName+' · Auto Layout'; break;
+    case 'success':
+      var b=document.getElementById('btnGen');
+      if(b){b.innerHTML='⊞ Generate table';b.disabled=false;}
+      toast(msg.message||'Done ✓'); break;
+    case 'error':
+      var b2=document.getElementById('btnGen');
+      if(b2){b2.innerHTML='⊞ Generate table';b2.disabled=false;}
+      toast(msg.message||'Error',true); break;
+    case 'angularOutput':
+      S.ang={html:msg.html,ts:msg.ts,service:msg.service,moduleImports:msg.moduleImports};
+      document.getElementById('cHtml').textContent=msg.html;
+      document.getElementById('cTs').textContent=msg.ts;
+      document.getElementById('cSvc').textContent=msg.service||'// no service generated';
+      document.getElementById('cMod').textContent=msg.moduleImports; break;
+  }
+};
+
+// ═══════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════
+function toast(msg,isErr){
+  var ex=document.getElementById('_t'); if(ex) ex.remove();
+  var t=document.createElement('div'); t.id='_t';
+  Object.assign(t.style,{position:'fixed',bottom:'68px',left:'50%',
+    transform:'translateX(-50%)',background:isErr?'var(--danger)':'var(--adp)',
+    color:'#fff',borderRadius:'20px',padding:'5px 13px',fontSize:'11px',
+    fontWeight:'600',zIndex:'9999',whiteSpace:'nowrap',
+    boxShadow:'0 4px 12px rgba(0,0,0,.2)',animation:'toastIn .2s ease'});
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.remove();},2400);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded',function(){
+  // Show a loading state, then request persisted data from code.js
+  // Actual render happens in the 'dataLoaded' message handler below
+  pp({type:'loadData'});
+  pp({type:'init'});
+});
+
+function initUI(persistedData){
+  applyPersistedData(persistedData);
+  if(!S.activeDsId && S.datasets.length){
+    S.activeDsId = S.datasets[0].id;
+  }
+  // Sync toggles to loaded bp state
+  var bfBtn = document.getElementById('togBFoot');
+  var pvBtn = document.getElementById('togPrev');
+  if(bfBtn) bfBtn.classList.toggle('on', S.bp.showFooter);
+  if(pvBtn) pvBtn.classList.toggle('on', S.bp.showPreview);
+  sw('builder');
+  renderDsBar();
+  renderCols();
+  renderDsList();
+}
+</script>
+</body>
+</html>
